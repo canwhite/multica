@@ -19,7 +19,7 @@ import {
   registerDraftCleanup,
   __clearDraftCleanupRegistryForTest,
 } from "../drafts/cleanup-registry";
-import { AuthInitializer } from "./auth-initializer";
+import { AuthInitializer, __resetDevAutoLoginForTest } from "./auth-initializer";
 
 const logger = vi.hoisted(() => ({
   debug: vi.fn(),
@@ -87,11 +87,13 @@ function renderInitializer({
   storage = makeStorage({ multica_token: "token-1" }),
   cookieAuth = false,
   platform = "desktop",
+  devAutoLogin,
 }: {
   api: ApiClient;
   storage?: StorageAdapter;
   cookieAuth?: boolean;
   platform?: "desktop" | "web";
+  devAutoLogin?: { email: string; code: string };
 }) {
   const onLogin = vi.fn();
   const onLogout = vi.fn();
@@ -110,6 +112,7 @@ function renderInitializer({
         identity={{ platform }}
         onLogin={onLogin}
         storage={storage}
+        devAutoLogin={devAutoLogin}
       >
         <div>child</div>
       </AuthInitializer>
@@ -121,6 +124,7 @@ function renderInitializer({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  __resetDevAutoLoginForTest();
   configStore.setState({
     daemonConfigStatus: "loading",
     daemonSetupTarget: "unknown",
@@ -582,5 +586,80 @@ describe("AuthInitializer recovery", () => {
     });
     expect(useAuthStore.getState().accessNotAllowed).toBe(true);
     expect(getMe).toHaveBeenCalledOnce();
+  });
+});
+
+describe("AuthInitializer dev auto-login", () => {
+  const devAutoLogin = { email: "dev@localhost", code: "888888" };
+  const unauthorized = () =>
+    new ApiError("unauthorized", 401, "Unauthorized");
+
+  it("signs in with the dev code when the boot probe is rejected", async () => {
+    const sendCode = vi.fn().mockResolvedValue(undefined);
+    const verifyCode = vi.fn().mockResolvedValue({ token: "jwt-1", user: fakeUser });
+    const api = makeApi({
+      getMe: vi.fn().mockRejectedValue(unauthorized()),
+      sendCode,
+      verifyCode,
+    });
+    const { onLogin } = renderInitializer({
+      api,
+      cookieAuth: true,
+      platform: "web",
+      devAutoLogin,
+    });
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe("authenticated");
+    });
+    expect(sendCode).toHaveBeenCalledWith("dev@localhost");
+    expect(verifyCode).toHaveBeenCalledWith("dev@localhost", "888888");
+    expect(useAuthStore.getState().user).toEqual(fakeUser);
+    expect(onLogin).toHaveBeenCalledOnce();
+  });
+
+  it("falls back to the login page when the dev attempt fails", async () => {
+    const api = makeApi({
+      getMe: vi.fn().mockRejectedValue(unauthorized()),
+      sendCode: vi.fn().mockRejectedValue(new ApiError("rate limited", 429, "Too Many Requests")),
+    });
+    renderInitializer({
+      api,
+      cookieAuth: true,
+      platform: "web",
+      devAutoLogin,
+    });
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe("unauthenticated");
+    });
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  // StrictMode's double-mount runs the effect twice against the same store
+  // singleton; the shared attempt promise must send the code only once and
+  // leave the published session alone on the second pass.
+  it("sends the code once when the boot effect re-runs", async () => {
+    const sendCode = vi.fn().mockResolvedValue(undefined);
+    const api = makeApi({
+      getMe: vi.fn().mockRejectedValue(unauthorized()),
+      sendCode,
+      verifyCode: vi.fn().mockResolvedValue({ token: "jwt-1", user: fakeUser }),
+    });
+    renderInitializer({
+      api,
+      cookieAuth: true,
+      platform: "web",
+      devAutoLogin,
+    });
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe("authenticated");
+    });
+
+    act(() => useAuthStore.getState().retryAuthentication());
+    await waitFor(() => {
+      expect(sendCode).toHaveBeenCalledTimes(1);
+    });
+    expect(useAuthStore.getState().status).toBe("authenticated");
   });
 });

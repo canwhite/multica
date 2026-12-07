@@ -35,12 +35,28 @@ const RECOVERY_RETRY_DELAYS_MS = [
   30_000,
 ] as const;
 
+// Dev-only auto-login, deduped across React StrictMode's double-mount: one
+// attempt per page load. A rejected attempt is kept too, so a misconfigured
+// dev code falls through to the login page instead of storming the
+// send-code rate limiter on every re-render.
+let devAutoLoginAttempt: Promise<void> | null = null;
+
+export function __resetDevAutoLoginForTest() {
+  devAutoLoginAttempt = null;
+}
+
+export interface DevAutoLogin {
+  email: string;
+  code: string;
+}
+
 export function AuthInitializer({
   children,
   onLogin,
   storage = defaultStorage,
   cookieAuth,
   identity,
+  devAutoLogin,
 }: {
   children: ReactNode;
   onLogin?: () => void;
@@ -50,6 +66,13 @@ export function AuthInitializer({
   storage?: StorageAdapter;
   cookieAuth?: boolean;
   identity?: ClientIdentity;
+  /**
+   * Development-only: when the boot probe finds no session, sign in with the
+   * fixed dev verification code instead of showing the login page. The
+   * server accepts that code only outside production, and the web layer
+   * passes this only under `NODE_ENV === "development"`.
+   */
+  devAutoLogin?: DevAutoLogin;
 }) {
   const qc = useQueryClient();
   const retryGeneration = useAuthStore((state) => state.retryGeneration);
@@ -301,6 +324,40 @@ export function AuthInitializer({
       });
     };
 
+    // The dev code only matches a live challenge row, so send-code has to run
+    // first (server/internal/handler/auth.go consumes an attempt before
+    // comparing). verifyCode through the store publishes the session and
+    // fires onLogin, so a success here needs no closure state beyond warmup.
+    const tryDevAutoLogin = async (): Promise<boolean> => {
+      if (!devAutoLogin) return false;
+      if (!devAutoLoginAttempt) {
+        devAutoLoginAttempt = (async () => {
+          await api.sendCode(devAutoLogin.email);
+          await useAuthStore.getState().verifyCode(devAutoLogin.email, devAutoLogin.code);
+        })();
+      }
+      try {
+        await devAutoLoginAttempt;
+        if (!cancelled) {
+          // The store action published the session on the first pass; re-
+          // publish here so a boot effect that re-runs while the cached
+          // attempt is already settled does not strand a re-render in
+          // `authenticating`. onLogin is idempotent (it rewrites a cookie).
+          const { user, status } = useAuthStore.getState();
+          settled = true;
+          window.removeEventListener("online", retryNow);
+          // The store's own verifyCode published on the first pass; only a
+          // re-run that found the session unpublished needs the republish.
+          if (user && status !== "authenticated") onAuthSuccess(user);
+          warmWorkspaces();
+        }
+        return true;
+      } catch (err) {
+        logger.error("dev auto-login failed; falling back to the login page", err);
+        return false;
+      }
+    };
+
     const attempt = async (): Promise<void> => {
       if (cancelled || settled || inFlight) return;
       if (retryTimer !== undefined) {
@@ -323,6 +380,7 @@ export function AuthInitializer({
       } catch (err) {
         if (cancelled) return;
         if (err instanceof ApiError && err.status === 401) {
+          if (await tryDevAutoLogin()) return;
           rejectSession();
           return;
         }
@@ -374,8 +432,17 @@ export function AuthInitializer({
         // and the same teardown — which on desktop is what keeps a daemon
         // running across the restart after an expiry, instead of the app
         // treating a missing token as if the user had signed out.
-        settled = true;
-        useAuthStore.getState().sessionExpired();
+        if (devAutoLogin) {
+          void (async () => {
+            if (await tryDevAutoLogin()) return;
+            if (cancelled) return;
+            settled = true;
+            useAuthStore.getState().sessionExpired();
+          })();
+        } else {
+          settled = true;
+          useAuthStore.getState().sessionExpired();
+        }
       } else {
         api.setToken(token);
         window.addEventListener("online", retryNow);

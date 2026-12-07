@@ -46,4 +46,10 @@ export interface CoreProviderProps {
   localeAdapter?: LocaleAdapter;
   /** Automatically sync the signed-in user's locale. Pause during one-shot handoffs. Default: true. */
   syncUserLocale?: boolean;
+  /**
+   * Development-only auto-login credentials for the boot probe. Only the web
+   * dev server passes this; production builds never include it, and the
+   * server rejects the fixed code outside development regardless.
+   */
+  devAutoLogin?: { email: string; code: string };
 }

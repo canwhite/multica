@@ -56,6 +56,19 @@ function deriveWsUrl(): string | undefined {
 const WEB_VERSION =
   process.env.NEXT_PUBLIC_APP_VERSION || packageJson.version || "dev";
 
+// Dev-only auto-login. Requires BOTH: a development build and an explicit
+// opt-in in .env. The server ignores the fixed code outside development too,
+// so production cannot be signed in with it even if a build leaked the flag.
+const devAutoLogin =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_EMAIL &&
+  process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_CODE
+    ? {
+        email: process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_EMAIL,
+        code: process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_CODE,
+      }
+    : undefined;
+
 registerEE();
 
 export function WebProviders({
@@ -97,6 +110,7 @@ export function WebProviders({
             onLogin={setLoggedInCookie}
             onLogout={clearLoggedInCookie}
             identity={identity}
+            devAutoLogin={devAutoLogin}
             locale={locale}
             resources={resources}
             localeAdapter={localeAdapter}
