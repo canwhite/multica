@@ -88,3 +88,26 @@ all of this; production builds compile it away.
 Rollback: same env clear restores landing + Welcome; the `skipWelcome` prop
 is unused by desktop and production callers.
 
+## Post-mortem (2026-12-07)
+
+Audited scope: both dev-convenience commits (`feat: remove login of dev`,
+`feat(dev): open local dev directly on onboarding with web as the default`).
+**High-severity findings: 0. Medium: 0.** Low, accepted by design:
+
+- Back from the first persisted step reopens Welcome (the fork is reachable
+  again on demand) — intentional escape hatch in a dev-only mode.
+- `scripts/dev-env.sh`'s container DB-drop fallback recognizes only a 5432
+  URL; with the remapped port, `make destroy` relies on the host `psql` path
+  (present here) and otherwise warns and keeps the manifest — pre-existing,
+  fails safe.
+- The dev root redirect drops the landing-locale canonicalization (localized
+  roots go to `/onboarding` un-prefixed) — cosmetic, dev-only.
+
+Prevention added: `proxy.test.ts` now pins the dev switch on both sides
+(`proxy dev onboarding shortcut`: root → 307 `/onboarding`; `/download`
+untouched) via `vi.stubEnv` + `resetModules` + dynamic import, since
+`lib/dev-mode.ts` evaluates at module load. Without the proxy branch the
+root case fails on `307`/location. Docs not updated in `apps/docs`: the
+`NEXT_PUBLIC_DEV_AUTO_LOGIN_*` vars are local-build-only and not runtime
+`MULTICA_*` prefixes covered by the environment-variables pages.
+

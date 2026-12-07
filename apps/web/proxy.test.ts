@@ -431,3 +431,37 @@ describe("proxy AI visit log", () => {
     expect(info).not.toHaveBeenCalled();
   });
 });
+
+// The dev auto-login switch (lib/dev-mode.ts) is module-eval, so this suite
+// re-imports the proxy under stubbed env instead of mutating it per case.
+describe("proxy dev onboarding shortcut", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function importDevProxy() {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_DEV_AUTO_LOGIN_EMAIL", "dev@localhost");
+    vi.stubEnv("NEXT_PUBLIC_DEV_AUTO_LOGIN_CODE", "888888");
+    vi.resetModules();
+    return (await import("./proxy")).proxy;
+  }
+
+  it("sends the root path straight to onboarding", async () => {
+    const devProxy = await importDevProxy();
+    const response = devProxy(makeRequest("/"));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://app.multica.test/onboarding",
+    );
+  });
+
+  it("leaves other landing pages alone", async () => {
+    const devProxy = await importDevProxy();
+    const response = devProxy(makeRequest("/download"));
+    expect(response.headers.get("location")).not.toBe(
+      "https://app.multica.test/onboarding",
+    );
+  });
+});
