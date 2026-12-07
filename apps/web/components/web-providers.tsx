@@ -18,6 +18,7 @@ import {
 import { detectWebOS } from "@/platform/client-os";
 import { useUserLocaleSyncEnabled } from "@/platform/user-locale-sync";
 import { MotionProvider } from "@multica/views/common/motion-provider";
+import { devAutoLogin } from "@/lib/dev-mode";
 
 // Client-only: every reading is a live client measurement the server cannot
 // render, so server HTML would only ever mismatch on hydration.
@@ -55,19 +56,6 @@ function deriveWsUrl(): string | undefined {
 // to the package.json version so local dev still reports something useful.
 const WEB_VERSION =
   process.env.NEXT_PUBLIC_APP_VERSION || packageJson.version || "dev";
-
-// Dev-only auto-login. Requires BOTH: a development build and an explicit
-// opt-in in .env. The server ignores the fixed code outside development too,
-// so production cannot be signed in with it even if a build leaked the flag.
-const devAutoLogin =
-  process.env.NODE_ENV === "development" &&
-  process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_EMAIL &&
-  process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_CODE
-    ? {
-        email: process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_EMAIL,
-        code: process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN_CODE,
-      }
-    : undefined;
 
 registerEE();
 

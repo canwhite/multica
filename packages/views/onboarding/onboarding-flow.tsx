@@ -136,6 +136,10 @@ interface OnboardingFlowProps {
    *  step doesn't flash "no runtime found" while the daemon is still booting
    *  or probing CLI versions (MUL-5119). Web omits it. */
   runtimesPending?: boolean;
+  /** Dev-only entry shortcut: open on the first persisted step instead of the
+   *  product-intro screen, whose web branch asks the user to choose between
+   *  downloading the desktop app and continuing on web. */
+  skipWelcome?: boolean;
 }
 
 export function OnboardingFlow({
@@ -145,6 +149,7 @@ export function OnboardingFlow({
   runtimeInstructions,
   onRuntimeRefresh,
   runtimesPending,
+  skipWelcome,
 }: OnboardingFlowProps) {
   const { t, i18n } = useT("onboarding");
   const user = useAuthStore((s) => s.user);
@@ -155,13 +160,14 @@ export function OnboardingFlow({
   // Questionnaire answers are server-persisted and pre-fill the per-
   // question steps on re-entry. That's the only piece of onboarding
   // state persisted across sessions — which step the user is on is
-  // deliberately not saved, so every entry starts at Welcome.
+  // deliberately not saved, so every entry starts at Welcome (unless
+  // `skipWelcome` or `new_workspace` mode short-circuit the entry point).
   const storedQuestionnaire = mergeQuestionnaire(user.onboarding_questionnaire);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>(storedQuestionnaire);
 
   const isNewWorkspace = mode === "new_workspace";
   const [step, setStep] = useState<OnboardingStep>(
-    isNewWorkspace ? "workspace" : "welcome",
+    isNewWorkspace ? "workspace" : skipWelcome ? ONBOARDING_STEP_ORDER[0]! : "welcome",
   );
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   // Raised by whichever step has a request in flight; locks Back and the

@@ -89,3 +89,27 @@ describe("OnboardingFlow — new-workspace mode", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("OnboardingFlow — skipWelcome (dev web default)", () => {
+  it("opens on the first persisted step instead of the platform fork", () => {
+    renderFlow({ skipWelcome: true });
+
+    // The welcome screen's web branch asks the user to pick between the
+    // desktop app and staying on web. skipWelcome resolves that ahead of
+    // time: the flow opens directly on "Tell us a bit about you".
+    expect(
+      screen.getByRole("heading", { name: /Tell us a bit about you/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Your AI teammates/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not bypass the intro without the flag", () => {
+    renderFlow({});
+
+    expect(
+      screen.queryByRole("heading", { name: /Tell us a bit about you/i }),
+    ).not.toBeInTheDocument();
+  });
+});

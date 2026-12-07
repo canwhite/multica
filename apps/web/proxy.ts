@@ -15,6 +15,7 @@ import {
 } from "./lib/landing-locale-path";
 import { runtimeRewriteDestination } from "./config/runtime-urls";
 import { isOfficialMarketingHost } from "./lib/public-host";
+import { devAutoLoginEnabled } from "./lib/dev-mode";
 
 // Old workspace-scoped route segments that existed before the URL refactor
 // (pre-#1131). Any URL with these as the FIRST segment is a legacy URL that
@@ -184,6 +185,17 @@ function routeRequest(req: NextRequest): NextResponse {
   ) {
     const url = req.nextUrl.clone();
     url.pathname = `/${lastSlug}/issues`;
+    return NextResponse.redirect(url);
+  }
+
+  // Dev-only, after the last-workspace rule: a local checkout with the
+  // auto-login opt-in never needs the marketing landing — its first action
+  // is the desktop-vs-web download choice, moot in the dev browser — so
+  // `/` goes straight to onboarding. Clear the NEXT_PUBLIC_DEV_AUTO_LOGIN_*
+  // vars in .env to bring the landing page back locally.
+  if (devAutoLoginEnabled && stripLandingLocale(pathname) === "/") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/onboarding";
     return NextResponse.redirect(url);
   }
 

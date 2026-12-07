@@ -62,3 +62,29 @@ prior `send-code` to create the challenge row
 
 Revert the commits; or clear `NEXT_PUBLIC_DEV_AUTO_LOGIN_EMAIL` in `.env` —
 the prop stays `undefined` and behavior returns to the stock login flow.
+
+## Follow-up: dev lands directly on `/onboarding` (web default)
+
+Goal: `make dev` + open `localhost:3000` goes straight to the working flow —
+no marketing landing (its first action is the desktop-vs-web download choice)
+and no Welcome step re-asking it. The same
+`NODE_ENV === "development"` + `NEXT_PUBLIC_DEV_AUTO_LOGIN_*` opt-in gates
+all of this; production builds compile it away.
+
+- `apps/web/lib/dev-mode.ts` — single source for the dev switch
+  (`devAutoLogin`, `devAutoLoginEnabled`); `web-providers.tsx` imports it.
+- `apps/web/proxy.ts` — root path (including localized landing roots)
+  redirects 307 → `/onboarding` when the switch is on, placed after the
+  last-workspace rule so returning dev users still land in their workspace.
+  Verified: `curl -I /` → `307 location: /onboarding`; `/zh/download` and
+  the rest of the landing site unchanged; `proxy.test.ts` green.
+- `packages/views/onboarding/onboarding-flow.tsx` — optional `skipWelcome`
+  prop opens the first-run flow at `ONBOARDING_STEP_ORDER[0]` ("about_you")
+  instead of the product intro. The web onboarding shell passes it when the
+  dev switch is on. Two new cases in `onboarding-flow-mode.test.tsx`
+  (5/5 in file; 90/90 across `onboarding/`); `pnpm typecheck` 14/14,
+  `pnpm lint` 8/8, web suite green.
+
+Rollback: same env clear restores landing + Welcome; the `skipWelcome` prop
+is unused by desktop and production callers.
+
