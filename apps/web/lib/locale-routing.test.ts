@@ -23,7 +23,7 @@ describe("locale routing", () => {
     ).toBe("zh-Hans");
   });
 
-  it("prefers cookie locale over Accept-Language", () => {
+  it("prefers cookie locale over browser language", () => {
     expect(
       resolveLocaleFromSignals({
         cookieLocale: "en",
@@ -32,27 +32,11 @@ describe("locale routing", () => {
     ).toBe("en");
   });
 
-  it("falls back to Accept-Language when no cookie is set", () => {
+  it("forces the deployment default (zh-Hans) when no cookie is set, ignoring Accept-Language", () => {
     expect(
       resolveLocaleFromSignals({
-        acceptLanguage: "zh-CN,zh;q=0.9,en;q=0.8",
+        acceptLanguage: "en-US,en;q=0.9",
       }),
     ).toBe("zh-Hans");
-  });
-
-  it("matches Korean browser language signals", () => {
-    expect(
-      resolveLocaleFromSignals({
-        acceptLanguage: "ko-KR,ko;q=0.9,en;q=0.8",
-      }),
-    ).toBe("ko");
-  });
-
-  it("matches Japanese browser language signals", () => {
-    expect(
-      resolveLocaleFromSignals({
-        acceptLanguage: "ja-JP,ja;q=0.9,en;q=0.8",
-      }),
-    ).toBe("ja");
   });
 });

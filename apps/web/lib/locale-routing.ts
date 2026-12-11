@@ -1,4 +1,5 @@
 import {
+  DEFAULT_LOCALE,
   matchLocale,
   SUPPORTED_LOCALES,
   type SupportedLocale,
@@ -15,20 +16,15 @@ export function isSupportedLocale(
   );
 }
 
+// Deployment default: Chinese unless the user picked a language (cookie).
+// Accept-Language is deliberately ignored so a browser's OS language never
+// overrides the deployment's choice.
 export function resolveLocaleFromSignals({
   cookieLocale,
-  acceptLanguage,
 }: {
   cookieLocale?: string | null;
   acceptLanguage?: string | null;
 }): SupportedLocale {
-  const candidates: string[] = [];
-  if (cookieLocale) candidates.push(cookieLocale);
-
-  for (const part of (acceptLanguage ?? "").split(",")) {
-    const tag = part.split(";")[0]?.trim();
-    if (tag) candidates.push(tag);
-  }
-
-  return matchLocale(candidates);
+  if (cookieLocale) return matchLocale([cookieLocale]);
+  return DEFAULT_LOCALE;
 }
