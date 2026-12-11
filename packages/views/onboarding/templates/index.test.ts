@@ -11,10 +11,10 @@ describe("pickContentLang", () => {
     expect(pickContentLang("ja-JP")).toBe("ja");
   });
 
-  it("falls back to English for unsupported or missing languages", () => {
+  it("falls back to English content for unsupported languages and to the deployment default for a missing one", () => {
     expect(pickContentLang("pt-PT")).toBe("en");
-    expect(pickContentLang(null)).toBe("en");
-    expect(pickContentLang(undefined)).toBe("en");
+    expect(pickContentLang(null)).toBe("zh");
+    expect(pickContentLang(undefined)).toBe("zh");
   });
 
   it("uses English authored content for the supported French UI locale", () => {
