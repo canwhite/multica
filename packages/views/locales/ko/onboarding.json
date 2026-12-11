@@ -197,8 +197,6 @@
     "headline": "에이전트를 실행할 컴퓨터를 연결하세요.",
     "lede": "컴퓨터를 연결해 Mika가 작업을 시작하게 하세요.",
     "hint_default": "나중에 연결할 수 있습니다.",
-    "download_title": "이 컴퓨터 사용",
-    "download_subtitle": "데스크톱 앱을 설치해 이 컴퓨터를 연결하세요.",
     "download_button": "다운로드",
     "cli_title": "터미널에서 연결",
     "cli_subtitle": "서버, 원격 개발 환경, headless 컴퓨터를 연결합니다. 터미널이 필요합니다.",

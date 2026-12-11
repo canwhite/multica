@@ -198,8 +198,6 @@
     "headline": "Connect a computer to run your agent.",
     "lede": "Connect a computer so Mika can start working.",
     "hint_default": "You can connect later.",
-    "download_title": "Use this computer",
-    "download_subtitle": "Install Desktop to connect this computer.",
     "download_button": "Download",
     "cli_title": "Connect from the terminal",
     "cli_subtitle": "Connect a server, remote dev box, or any headless computer. Terminal required.",

@@ -15,28 +15,14 @@ describe("locale routing", () => {
   });
 
   it("normalizes legacy landing zh cookies to the app locale", () => {
-    expect(
-      resolveLocaleFromSignals({
-        cookieLocale: "zh",
-        acceptLanguage: "en-US,en;q=0.9",
-      }),
-    ).toBe("zh-Hans");
+    expect(resolveLocaleFromSignals({ cookieLocale: "zh" })).toBe("zh-Hans");
   });
 
-  it("prefers cookie locale over browser language", () => {
-    expect(
-      resolveLocaleFromSignals({
-        cookieLocale: "en",
-        acceptLanguage: "zh-CN,zh;q=0.9",
-      }),
-    ).toBe("en");
+  it("returns the cookie locale verbatim when supported", () => {
+    expect(resolveLocaleFromSignals({ cookieLocale: "en" })).toBe("en");
   });
 
-  it("forces the deployment default (zh-Hans) when no cookie is set, ignoring Accept-Language", () => {
-    expect(
-      resolveLocaleFromSignals({
-        acceptLanguage: "en-US,en;q=0.9",
-      }),
-    ).toBe("zh-Hans");
+  it("forces the deployment default (zh-Hans) when no cookie is set", () => {
+    expect(resolveLocaleFromSignals({})).toBe("zh-Hans");
   });
 });

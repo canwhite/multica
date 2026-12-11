@@ -23,7 +23,6 @@ export function resolveLocaleFromSignals({
   cookieLocale,
 }: {
   cookieLocale?: string | null;
-  acceptLanguage?: string | null;
 }): SupportedLocale {
   if (cookieLocale) return matchLocale([cookieLocale]);
   return DEFAULT_LOCALE;

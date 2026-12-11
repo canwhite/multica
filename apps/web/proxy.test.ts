@@ -147,7 +147,7 @@ describe("proxy runtime upstream rewrites", () => {
       expect(res.headers.get("x-middleware-rewrite")).toBeNull();
       expect(
         res.headers.get(`x-middleware-request-${MULTICA_LOCALE_HEADER}`),
-      ).toBe("en");
+      ).toBe("zh-Hans");
     });
   });
 
@@ -168,7 +168,7 @@ describe("proxy runtime upstream rewrites", () => {
       expect(res.headers.get("x-middleware-rewrite")).toBeNull();
       expect(
         res.headers.get(`x-middleware-request-${MULTICA_LOCALE_HEADER}`),
-      ).toBe("en");
+      ).toBe("zh-Hans");
     });
   });
 
@@ -257,7 +257,7 @@ describe("proxy runtime upstream rewrites", () => {
       expect(res.headers.get("x-middleware-rewrite")).toBeNull();
       expect(
         res.headers.get(`x-middleware-request-${MULTICA_LOCALE_HEADER}`),
-      ).toBe("en");
+      ).toBe("zh-Hans");
     } finally {
       restoreEnv("REMOTE_API_URL", previous);
     }
@@ -284,6 +284,17 @@ describe("proxy root and locale handling", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
+    expect(
+      res.headers.get(`x-middleware-request-${MULTICA_LOCALE_HEADER}`),
+    ).toBe("zh-Hans");
+  });
+
+  it("does not let the browser's Accept-Language pick the locale", () => {
+    const req = new NextRequest("https://app.multica.test/login", {
+      headers: { "accept-language": "en-US,en;q=0.9" },
+    });
+    const res = proxy(req);
+
     expect(
       res.headers.get(`x-middleware-request-${MULTICA_LOCALE_HEADER}`),
     ).toBe("zh-Hans");

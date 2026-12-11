@@ -197,8 +197,6 @@
     "headline": "連線一臺電腦來執行你的 AI 代理。",
     "lede": "連線一臺電腦，讓 Mika 開始工作。",
     "hint_default": "可稍後連線。",
-    "download_title": "使用這臺電腦",
-    "download_subtitle": "安裝桌面端，連線這臺電腦。",
     "download_button": "下載",
     "cli_title": "透過終端連線",
     "cli_subtitle": "連線一臺伺服器、遠端開發機或任意無頭電腦。需要終端。",
