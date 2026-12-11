@@ -198,7 +198,6 @@
     "headline": "Conecte um computador para executar seu agente.",
     "lede": "Conecte um computador para que a Mika possa começar a trabalhar.",
     "hint_default": "Você pode conectar depois.",
-    "download_button": "Baixar",
     "cli_title": "Conectar pelo terminal",
     "cli_subtitle": "Conecte um servidor, uma máquina remota ou qualquer computador sem interface gráfica. Requer terminal.",
     "cli_action": "Mostrar passos",
